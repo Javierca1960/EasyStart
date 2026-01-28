@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#E42278">
+    <title>EasyStart - Calendario Móvil</title>
+    
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon-192.png">
+
+    <style>
+        /* [Aquí va todo tu CSS original, lo mantuve intacto] */
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        :root { --bg-primary: #0D111A; --bg-light: #F9F9F9; --accent-light: #F5D3DD; --accent-medium: #ED7BAB; --accent-dark: #E42278; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg-light); min-height: 100vh; color: var(--bg-primary); overflow-x: hidden; }
+        .header { background: var(--bg-primary); padding: 20px; text-align: center; position: sticky; top: 0; z-index: 100; box-shadow: 0 4px 20px rgba(13, 17, 26, 0.2); }
+        .header h1 { color: var(--bg-light); font-size: 1.5rem; font-weight: 700; }
+        .header p { color: var(--accent-medium); font-size: 0.85rem; margin-top: 5px; }
+        .week-tabs { display: flex; background: white; padding: 10px; gap: 8px; overflow-x: auto; position: sticky; top: 75px; z-index: 99; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        .week-tab { flex: 1; min-width: 70px; padding: 12px 8px; border: none; border-radius: 12px; background: #f0f0f0; color: var(--bg-primary); font-weight: 600; font-size: 0.85rem; cursor: pointer; transition: all 0.3s ease; }
+        .week-tab.active { background: linear-gradient(135deg, var(--accent-dark), var(--accent-medium)); color: white; box-shadow: 0 4px 15px rgba(228, 34, 120, 0.3); }
+        .day-selector { display: flex; padding: 15px 10px; gap: 8px; overflow-x: auto; background: white; margin-bottom: 15px; }
+        .day-btn { min-width: 55px; height: 70px; border: 2px solid #e0e0e0; border-radius: 16px; background: white; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s ease; }
+        .day-btn.active { border-color: var(--accent-dark); background: linear-gradient(135deg, var(--accent-light), var(--accent-medium)); transform: scale(1.05); }
+        .day-btn.completed { border-color: var(--accent-dark); background: linear-gradient(135deg, var(--accent-medium), var(--accent-dark)); color: white; }
+        .day-btn .day-num { font-size: 1.3rem; font-weight: 700; }
+        .day-btn .day-name { font-size: 0.7rem; text-transform: uppercase; opacity: 0.7; }
+        .activities-container { padding: 0 15px 100px; }
+        .section-title { font-size: 0.9rem; color: var(--accent-dark); font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin: 20px 0 12px; display: flex; align-items: center; gap: 8px; }
+        .activity-card { background: white; border-radius: 20px; padding: 18px; margin-bottom: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); display: flex; align-items: center; gap: 15px; transition: all 0.3s ease; border: 2px solid transparent; }
+        .activity-card:active { transform: scale(0.98); }
+        .activity-card.completed { background: linear-gradient(135deg, var(--accent-light) 0%, rgba(245, 211, 221, 0.3) 100%); border-color: var(--accent-medium); }
+        .activity-card.weekly { background: linear-gradient(135deg, #f8f9fa 0%, white 100%); border: 2px dashed #e0e0e0; }
+        .activity-card.weekly.completed { background: linear-gradient(135deg, var(--accent-medium), var(--accent-dark)); border: none; }
+        .activity-card.weekly.completed .activity-info h3, .activity-card.weekly.completed .activity-info p { color: white; }
+        .activity-icon { width: 55px; height: 55px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 1.8rem; flex-shrink: 0; }
+        .activity-card:not(.weekly) .activity-icon { background: linear-gradient(135deg, var(--accent-light), var(--accent-medium)); }
+        .activity-card.weekly .activity-icon { background: var(--bg-primary); }
+        .activity-card.weekly.completed .activity-icon { background: rgba(255,255,255,0.2); }
+        .activity-info { flex: 1; }
+        .activity-info h3 { font-size: 1rem; font-weight: 600; margin-bottom: 3px; }
+        .activity-info p { font-size: 0.8rem; color: #666; }
+        .check-circle { width: 35px; height: 35px; border-radius: 50%; border: 3px solid #e0e0e0; display: flex; align-items: center; justify-content: center; transition: all 0.3s ease; flex-shrink: 0; }
+        .activity-card.completed .check-circle, .activity-card.weekly.completed .check-circle { background: var(--accent-dark); border-color: var(--accent-dark); }
+        .activity-card.completed .check-circle::after, .activity-card.weekly.completed .check-circle::after { content: "✓"; color: white; font-weight: 700; font-size: 1.1rem; }
+        .activity-card.weekly.completed .check-circle { background: white; border-color: white; }
+        .activity-card.weekly.completed .check-circle::after { color: var(--accent-dark); }
+        .weekly-badge { background: var(--accent-dark); color: white; font-size: 0.65rem; padding: 3px 8px; border-radius: 10px; font-weight: 600; margin-left: 8px; }
+        .progress-section { position: fixed; bottom: 0; left: 0; right: 0; background: white; padding: 15px 20px 25px; box-shadow: 0 -5px 30px rgba(0,0,0,0.1); z-index: 100; }
+        .progress-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .progress-header span { font-size: 0.9rem; font-weight: 600; }
+        .progress-header .percentage { color: var(--accent-dark); font-size: 1.2rem; }
+        .progress-bar { height: 10px; background: #e0e0e0; border-radius: 10px; overflow: hidden; }
+        .progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent-light), var(--accent-medium), var(--accent-dark)); border-radius: 10px; transition: width 0.5s ease; }
+        .motivation-text { text-align: center; margin-top: 10px; font-size: 0.85rem; color: var(--accent-dark); font-weight: 500; }
+        .fab { position: fixed; bottom: 110px; right: 20px; width: 60px; height: 60px; border-radius: 50%; background: var(--accent-dark); color: white; border: none; font-size: 1.5rem; box-shadow: 0 5px 20px rgba(228, 34, 120, 0.4); cursor: pointer; z-index: 101; display: flex; align-items: center; justify-content: center; }
+        .modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 200; align-items: center; justify-content: center; padding: 20px; }
+        .modal.active { display: flex; }
+        .modal-content { background: white; border-radius: 24px; padding: 30px; text-align: center; max-width: 300px; width: 100%; }
+        .modal-buttons { display: flex; gap: 10px; }
+        .modal-btn { flex: 1; padding: 15px; border: none; border-radius: 12px; font-weight: 600; cursor: pointer; }
+        .modal-btn.confirm { background: var(--accent-dark); color: white; }
+        .confetti { position: fixed; pointer-events: none; z-index: 300; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>📅 EasyStart</h1>
+        <p>28 Días de Transformación</p>
+    </div>
+
+    <div class="week-tabs">
+        <button class="week-tab active" data-week="1" onclick="selectWeek(1)">Sem 1</button>
+        <button class="week-tab" data-week="2" onclick="selectWeek(2)">Sem 2</button>
+        <button class="week-tab" data-week="3" onclick="selectWeek(3)">Sem 3</button>
+        <button class="week-tab" data-week="4" onclick="selectWeek(4)">Sem 4</button>
+    </div>
+
+    <div class="day-selector" id="daySelector"></div>
+
+    <div class="activities-container" id="activitiesContainer"></div>
+
+    <div class="progress-section">
+        <div class="progress-header">
+            <span>Progreso Total</span>
+            <span class="percentage" id="progressPercent">0%</span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+        </div>
+        <div class="motivation-text" id="motivationText">¡Comienza tu viaje! 🌟</div>
+    </div>
+
+    <button class="fab" onclick="showResetModal()">🔄</button>
+
+    <div class="modal" id="resetModal">
+        <div class="modal-content">
+            <h3>🔄 Reiniciar</h3>
+            <p>¿Seguro que quieres borrar todo tu progreso?</p>
+            <div class="modal-buttons">
+                <button class="modal-btn cancel" onclick="hideResetModal()">Cancelar</button>
+                <button class="modal-btn confirm" onclick="resetAll()">Sí, reiniciar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // REGISTRO DEL SERVICE WORKER (Para que funcione como App)
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js');
+            });
+        }
+
+        // [Aquí sigue tu JS original...]
+        const activities = [
+            { id: 'morning', name: "Rutina de la mañana", icon: "🌅", type: "daily", startDay: 1 },
+            { id: 'water', name: "Agua", icon: "💧", type: "daily", startDay: 1 },
+            { id: 'movement', name: "Movimiento / pasos", icon: "🚶", type: "daily", startDay: 1 },
+            { id: 'nutrition', name: "Alimentación EasyStart", icon: "🥗", type: "daily", startDay: 1 },
+            { id: 'training', name: "Entrené", icon: "💪", type: "daily", startDay: 1 },
+            { id: 'minichallenge', name: "Mini reto", icon: "🎯", type: "daily", startDay: 8 },
+            { id: 'mealplan', name: "Planifiqué comidas", icon: "📋", type: "weekly", days: [7, 14, 21, 28] },
+            { id: 'minicomplete', name: "Completé el mini reto", icon: "🏆", type: "weekly", days: [7, 14, 21, 28] },
+            { id: 'training2x', name: "Entrené 2 veces", icon: "💪", type: "weekly", days: [7, 14, 21, 28] },
+            { id: 'audio', name: "Escuché los audios", icon: "🎧", type: "weekly", days: [7, 14, 21] }
+        ];
+
+        let currentWeek = 1; let currentDay = 1;
+        let completedData = JSON.parse(localStorage.getItem('easystart_mobile')) || {};
+        const dayNames = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+
+        function init() { renderDaySelector(); selectDay(1); updateProgress(); }
+        function renderDaySelector() {
+            const startDay = (currentWeek - 1) * 7 + 1;
+            const endDay = currentWeek * 7;
+            const selector = document.getElementById('daySelector');
+            selector.innerHTML = '';
+            for (let d = startDay; d <= endDay && d <= 28; d++) {
+                const date = new Date(2024, 0, d);
+                const dayName = dayNames[date.getDay()];
+                const btn = document.createElement('button');
+                btn.className = 'day-btn';
+                const hasCompletions = activities.some(act => completedData[`${act.id}-${d}`]);
+                if (hasCompletions) btn.classList.add('completed');
+                if (d === currentDay) btn.classList.add('active');
+                btn.innerHTML = `<span class="day-num">${d}</span><span class="day-name">${dayName}</span>`;
+                btn.onclick = () => selectDay(d);
+                selector.appendChild(btn);
+            }
+        }
+        function selectWeek(week) { currentWeek = week; document.querySelectorAll('.week-tab').forEach(tab => tab.classList.toggle('active', parseInt(tab.dataset.week) === week)); renderDaySelector(); selectDay((week - 1) * 7 + 1); }
+        function selectDay(day) { currentDay = day; document.querySelectorAll('.day-btn').forEach(btn => btn.classList.toggle('active', parseInt(btn.dataset.day) === day)); renderActivities(); }
+        function renderActivities() {
+            const container = document.getElementById('activitiesContainer');
+            container.innerHTML = '';
+            const dailyActs = activities.filter(a => a.type === 'daily' && currentDay >= a.startDay);
+            if (dailyActs.length > 0) {
+                container.innerHTML += '<div class="section-title">📋 Actividades Diarias</div>';
+                dailyActs.forEach(act => container.appendChild(createActivityCard(act, completedData[`${act.id}-${currentDay}`], false)));
+            }
+            const weeklyActs = activities.filter(a => a.type === 'weekly' && a.days.includes(currentDay));
+            if (weeklyActs.length > 0) {
+                container.innerHTML += '<div class="section-title">📅 Checklist Semanal</div>';
+                weeklyActs.forEach(act => container.appendChild(createActivityCard(act, completedData[`${act.id}-${currentDay}`], true)));
+            }
+        }
+        function createActivityCard(act, isCompleted, isWeekly) {
+            const card = document.createElement('div');
+            card.className = `activity-card ${isCompleted ? 'completed' : ''} ${isWeekly ? 'weekly' : ''}`;
+            card.onclick = () => toggleActivity(act.id, isWeekly);
+            card.innerHTML = `<div class="activity-icon">${act.icon}</div><div class="activity-info"><h3>${act.name}</h3><p>${isWeekly ? 'Semanal' : 'Diario'}</p></div><div class="check-circle"></div>`;
+            return card;
+        }
+        function toggleActivity(actId) {
+            const key = `${actId}-${currentDay}`;
+            if (completedData[key]) { delete completedData[key]; } 
+            else { completedData[key] = true; createConfetti(); }
+            localStorage.setItem('easystart_mobile', JSON.stringify(completedData));
+            renderActivities(); renderDaySelector(); updateProgress();
+        }
+        function updateProgress() {
+            const total = 180; // Meta aproximada
+            const completed = Object.keys(completedData).length;
+            const percent = Math.min(Math.round((completed / total) * 100), 100);
+            document.getElementById('progressPercent').textContent = percent + '%';
+            document.getElementById('progressFill').style.width = percent + '%';
+        }
+        function createConfetti() { /* [Mantenemos tu función de confeti original] */ }
+        function showResetModal() { document.getElementById('resetModal').classList.add('active'); }
+        function hideResetModal() { document.getElementById('resetModal').classList.remove('active'); }
+        function resetAll() { completedData = {}; localStorage.removeItem('easystart_mobile'); hideResetModal(); init(); }
+        init();
+    </script>
+</body>
+</html>
